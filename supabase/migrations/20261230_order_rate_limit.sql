@@ -1,4 +1,4 @@
--- Limite anti-abus : au maximum 3 commandes par numéro sur une fenêtre de 10 minutes.
+-- Limite anti-abus : au maximum 5 commandes par numéro sur une fenêtre de 10 minutes.
 -- S'applique à toute insertion dans orders, y compris via l'appel direct à create_order.
 create index if not exists orders_customer_phone_created_at_idx
   on public.orders (customer_phone, created_at desc);
@@ -20,7 +20,7 @@ begin
   where customer_phone = new.customer_phone
     and created_at > now() - interval '10 minutes';
 
-  if v_recent >= 3 then
+  if v_recent >= 5 then
     raise exception 'Trop de commandes récentes pour ce numéro. Patientez quelques minutes avant de recommander.';
   end if;
 
