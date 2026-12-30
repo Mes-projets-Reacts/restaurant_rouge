@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
   buildOrderMessage,
@@ -56,6 +56,8 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
     deliveryMode: 'takeaway' as DeliveryMode,
     deliveryAddress: '',
   })
+  const [honeypot, setHoneypot] = useState('')
+  const startedAtRef = useRef(Date.now())
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [orderRef, setOrderRef] = useState('')
@@ -88,6 +90,14 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
     event.preventDefault()
     setErrorMessage('')
 
+    if (honeypot) {
+      setErrorMessage('Impossible d’enregistrer la commande. Réessayez plus tard.')
+      return
+    }
+    if (Date.now() - startedAtRef.current < 1500) {
+      setErrorMessage('Veuillez patienter un instant avant de confirmer.')
+      return
+    }
     if (!selectedItems.length) {
       setErrorMessage('Choisissez au moins un plat dans le menu.')
       return
@@ -132,7 +142,12 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
       setSuccess(true)
     } catch (error) {
       console.error('Unable to submit restaurant order:', error)
-      setErrorMessage('Impossible d’enregistrer la commande. Vérifiez votre connexion puis réessayez.')
+      const details = error instanceof Error ? error.message : String(error)
+      if (/Trop de commandes récentes/i.test(details)) {
+        setErrorMessage('Trop de commandes récentes avec ce numéro. Patientez quelques minutes puis réessayez.')
+      } else {
+        setErrorMessage('Impossible d’enregistrer la commande. Vérifiez votre connexion puis réessayez.')
+      }
     } finally {
       setLoading(false)
     }
@@ -411,6 +426,19 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
                     {errorMessage}
                   </p>
                 )}
+
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="order-website">Site web</label>
+                  <input
+                    id="order-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(event) => setHoneypot(event.target.value)}
+                  />
+                </div>
 
                 <Button
                   type="submit"

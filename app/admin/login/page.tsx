@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -11,10 +11,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [blockedUntil, setBlockedUntil] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const router = useRouter()
+
+  useEffect(() => {
+    if (!blockedUntil) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [blockedUntil])
+
+  const remainingSeconds = Math.max(0, Math.ceil((blockedUntil - now) / 1000))
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
+    if (remainingSeconds > 0) return
     setError('')
     setLoading(true)
 
@@ -26,10 +38,20 @@ export default function LoginPage() {
     setLoading(false)
 
     if (err) {
-      setError(err.message)
+      const attempts = failedAttempts + 1
+      setFailedAttempts(attempts)
+      if (attempts >= 3) {
+        setBlockedUntil(Date.now() + 30000)
+        setNow(Date.now())
+        setError('Trop de tentatives échouées. Réessayez dans 30 secondes.')
+      } else {
+        setError('Email ou mot de passe incorrect.')
+      }
       return
     }
 
+    setFailedAttempts(0)
+    setBlockedUntil(0)
     router.push('/admin')
   }
 
@@ -81,8 +103,12 @@ export default function LoginPage() {
                 />
               </div>
             </div>
-            <Button type="submit" className="w-full py-3" disabled={loading}>
-              {loading ? 'Connexion...' : 'Se connecter'}
+            <Button type="submit" className="w-full py-3" disabled={loading || remainingSeconds > 0}>
+              {loading
+                ? 'Connexion...'
+                : remainingSeconds > 0
+                  ? `Réessayez dans ${remainingSeconds} s`
+                  : 'Se connecter'}
             </Button>
           </form>
           <p className="mt-6 text-center text-sm text-gray-500">
