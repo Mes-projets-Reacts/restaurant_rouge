@@ -1,40 +1,14 @@
 import { CalendarDays, Clock3, MapPin, Truck, Utensils } from 'lucide-react'
 import { OrderForm } from '@/components/order-form'
-import { supabaseServer } from '@/lib/supabase-server'
+import { getTodayMenu } from '@/lib/get-today-menu'
 import { DELIVERY_FEE, RESTAURANT_NAME } from '@/lib/restaurant-config'
-import { getDakarDate } from '@/lib/utils'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 120
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
 
 export default async function Home() {
-  const today = getDakarDate()
-  const { data: dailyMenu } = await supabaseServer
-    .from('daily_menus')
-    .select('dish_ids')
-    .eq('date', today)
-    .eq('is_published', true)
-    .maybeSingle()
-
-  let dishes: Array<{
-    id: string
-    name: string
-    description: string | null
-    price: number
-    image_url: string | null
-  }> = []
-
-  if (dailyMenu?.dish_ids?.length) {
-    const { data } = await supabaseServer
-      .from('dishes')
-      .select('id, name, description, price, image_url')
-      .in('id', dailyMenu.dish_ids)
-      .eq('is_available', true)
-      .order('name')
-
-    dishes = data ?? []
-  }
+  const { today, dishes } = await getTodayMenu()
 
   return (
     <div className="pb-16">

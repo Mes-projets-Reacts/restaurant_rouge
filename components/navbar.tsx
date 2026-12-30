@@ -23,8 +23,7 @@ export function Navbar({
     setMenuOpen(false)
     if (pathname === '/') {
       event.preventDefault()
-      window.scrollTo(0, 0)
-      window.location.reload()
+      document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' })
     }
   }
 

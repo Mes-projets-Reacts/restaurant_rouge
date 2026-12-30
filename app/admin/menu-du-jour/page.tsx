@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatFCFA, getDakarDate } from '@/lib/utils'
 import { CheckCircle2, Clock, EyeOff, Loader2, Save, Send, X } from 'lucide-react'
+import { revalidateMenuPaths } from '@/lib/revalidate-menu'
 
 export default function AdminMenuDuJour() {
   const [dishes, setDishes] = useState<any[]>([])
@@ -86,6 +87,11 @@ export default function AdminMenuDuJour() {
 
       const refreshed = await loadData()
       if (refreshed) {
+        try {
+          await revalidateMenuPaths()
+        } catch (revalidateError) {
+          console.error('Unable to revalidate public menu:', revalidateError)
+        }
         showSuccess(isPublished ? 'Modifications du menu enregistrées.' : 'Menu du jour publié et visible par les clients.')
       }
     } catch (error) {
@@ -107,6 +113,11 @@ export default function AdminMenuDuJour() {
         .eq('id', todayMenu.id)
       if (error) throw error
       setTodayMenu({ ...todayMenu, is_published: false })
+      try {
+        await revalidateMenuPaths()
+      } catch (revalidateError) {
+        console.error('Unable to revalidate public menu:', revalidateError)
+      }
       showSuccess('Menu retiré du site. Votre sélection est conservée en brouillon.')
     } catch (error) {
       console.error('Unable to unpublish daily menu:', error)

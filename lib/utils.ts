@@ -10,6 +10,17 @@ export function formatFCFA(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} FCFA`
 }
 
+export function formatDakarDateTime(value: string): string {
+  return new Date(value).toLocaleString('fr-FR', {
+    timeZone: 'Africa/Dakar',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 export function getDakarDate(date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en', {
     timeZone: 'Africa/Dakar',

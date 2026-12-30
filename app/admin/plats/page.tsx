@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Eye, EyeOff, ImagePlus, Plus, Trash2, Edit2, X } from 'lucide-react'
 import { formatFCFA } from '@/lib/utils'
+import { revalidateMenuPaths } from '@/lib/revalidate-menu'
 
 export default function AdminPlats() {
   const [dishes, setDishes] = useState<any[]>([])
@@ -104,6 +105,7 @@ export default function AdminPlats() {
       setOpen(false)
       resetForm()
       await loadData()
+      await revalidatePublicMenu()
     } catch (error) {
       console.error('Unable to save dish:', error)
       if (uploadedPath && imageUploaded) {
@@ -123,6 +125,14 @@ export default function AdminPlats() {
     }
   }
 
+  async function revalidatePublicMenu() {
+    try {
+      await revalidateMenuPaths()
+    } catch (revalidateError) {
+      console.error('Unable to revalidate public menu:', revalidateError)
+    }
+  }
+
   async function deleteDish(id: string) {
     if (!confirm('Supprimer ce plat ?')) return
     const { error } = await supabase.from('dishes').delete().eq('id', id)
@@ -131,11 +141,20 @@ export default function AdminPlats() {
       return
     }
     await loadData()
+    await revalidatePublicMenu()
   }
 
   async function toggleAvailable(id: string, current: boolean) {
-    await supabase.from('dishes').update({ is_available: !current }).eq('id', id)
-    loadData()
+    const { error } = await supabase
+      .from('dishes')
+      .update({ is_available: !current })
+      .eq('id', id)
+    if (error) {
+      setErrorMessage('Impossible de modifier la disponibilité de ce plat.')
+      return
+    }
+    await loadData()
+    await revalidatePublicMenu()
   }
 
   if (loading) return <div className="p-6">Chargement...</div>

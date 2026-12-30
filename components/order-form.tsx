@@ -29,6 +29,14 @@ interface OrderFormProps {
 
 type DeliveryMode = 'takeaway' | 'on_site' | 'delivery'
 
+function normalizePhoneInput(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  if (digits.startsWith('221') && digits.length > 9) {
+    return digits.slice(3, 12)
+  }
+  return digits.slice(0, 9)
+}
+
 const deliveryOptions: Array<{
   value: DeliveryMode
   label: string
@@ -50,6 +58,7 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
   })
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [orderRef, setOrderRef] = useState('')
   const [whatsappLink, setWhatsappLink] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -118,6 +127,7 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
         deliveryFee: order.delivery_fee,
         total: order.total,
       })
+      setOrderRef(String(order.id).slice(-6).toUpperCase())
       setWhatsappLink(generateWhatsAppLink(whatsappNumber, message))
       setSuccess(true)
     } catch (error) {
@@ -128,6 +138,20 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
     }
   }
 
+  function resetOrder() {
+    setQuantities({})
+    setForm({
+      customerName: '',
+      customerPhone: '',
+      deliveryMode: 'takeaway',
+      deliveryAddress: '',
+    })
+    setOrderRef('')
+    setWhatsappLink('')
+    setErrorMessage('')
+    setSuccess(false)
+  }
+
   if (success) {
     return (
       <div className="rounded-3xl border border-green-200 bg-green-50 px-6 py-12 text-center sm:px-10">
@@ -136,8 +160,13 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
         </div>
         <h2 className="mt-5 text-2xl font-bold text-gray-950">Commande enregistrée !</h2>
         <p className="mx-auto mt-2 max-w-lg text-gray-600">
-          Votre commande est prête. Envoyez son récapitulatif au restaurant pour la confirmer.
+          Envoyez son récapitulatif au restaurant pour la confirmer.
         </p>
+        {orderRef && (
+          <p className="mt-3 text-sm font-medium text-gray-500">
+            Référence : <span className="font-bold text-gray-800">#{orderRef}</span>
+          </p>
+        )}
         <a
           href={whatsappLink}
           target="_blank"
@@ -149,7 +178,7 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
         </a>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={resetOrder}
           className="mt-4 block w-full text-sm font-medium text-gray-600 underline underline-offset-4"
         >
           Passer une autre commande
@@ -338,16 +367,15 @@ export function OrderForm({ dishes, whatsappNumber, deliveryFee }: OrderFormProp
                     </label>
                     <input
                       id="customer-phone"
-                      type="number"
+                      type="tel"
                       required
-                      min={700000000}
-                      max={789999999}
-                      step={1}
                       inputMode="numeric"
-                      autoComplete="tel"
+                      autoComplete="tel-national"
+                      pattern="[0-9]{9}"
+                      maxLength={9}
                       placeholder="77XXXXXXX"
                       value={form.customerPhone}
-                      onChange={(event) => setForm({ ...form, customerPhone: event.target.value })}
+                      onChange={(event) => setForm({ ...form, customerPhone: normalizePhoneInput(event.target.value) })}
                       className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                     />
                   </div>
